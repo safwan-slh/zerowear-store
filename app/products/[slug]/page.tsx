@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
-  ShoppingBag,
   XCircle,
 } from "lucide-react";
 import { formatPrice } from "@/lib/format";
@@ -16,8 +15,9 @@ import {
   getRelatedProducts,
   getStorefrontProductBySlug,
 } from "@/lib/queries/products";
+import { AddToCartButton } from "@/components/cart/add-to-cart-button";
 import { Badge } from "@/components/ui/badge";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/storefront/product-card";
@@ -160,22 +160,19 @@ async function ProductDetailContent({ params }: { params: ProductPageParams }) {
 
           <Separator />
 
-          {/* Actions (Cart logic wired in Phase 4) */}
+          {/* Actions */}
           <div className="flex flex-col gap-3 pt-1">
-            <Button
-              type="button"
-              size="lg"
-              disabled
-              className="h-11 w-full text-sm font-semibold"
-              title="ระบบตะกร้าสินค้าจะเปิดใช้งานใน Phase 4"
-            >
-              <ShoppingBag className="size-4" />
-              <span>
-                {isOutOfStock
-                  ? "สินค้าหมด"
-                  : "เพิ่มลงตะกร้า (พร้อมใช้งานใน Phase 4)"}
-              </span>
-            </Button>
+            <AddToCartButton
+              product={{
+                productId: product.id,
+                slug: product.slug,
+                name: product.name,
+                price: product.price,
+                imageUrl: product.imageUrl,
+                stock: product.stock,
+                categoryName: product.category.name,
+              }}
+            />
 
             <Link
               href="/"

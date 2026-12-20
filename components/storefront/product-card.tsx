@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { formatPrice } from "@/lib/format";
 import type { StorefrontProduct } from "@/lib/queries/products";
+import { QuickAddButton } from "@/components/cart/quick-add-button";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
@@ -14,11 +15,11 @@ export function ProductCard({ product }: ProductCardProps) {
   const isLowStock = product.stock > 0 && product.stock <= 5;
 
   return (
-    <Link
-      href={`/products/${product.slug}`}
-      className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all hover:border-foreground/25 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-    >
-      <div className="relative aspect-[4/5] w-full overflow-hidden bg-muted">
+    <article className="group flex flex-col overflow-hidden rounded-xl border bg-card transition-all hover:border-foreground/25 hover:shadow-sm">
+      <Link
+        href={`/products/${product.slug}`}
+        className="relative aspect-[4/5] w-full overflow-hidden bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <Image
           src={product.imageUrl}
           alt={product.name}
@@ -44,26 +45,43 @@ export function ProductCard({ product }: ProductCardProps) {
             </Badge>
           ) : null}
         </div>
-      </div>
+      </Link>
 
       <div className="flex flex-1 flex-col gap-1.5 p-4">
-        <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
-          {product.category.name}
-        </span>
-
-        <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-foreground/80">
-          {product.name}
-        </h3>
-
-        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-          <span className="text-base font-bold tracking-tight text-foreground">
-            {formatPrice(product.price)}
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+            {product.category.name}
           </span>
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[11px] text-muted-foreground">
             {isOutOfStock ? "หมดชั่วคราว" : `คงเหลือ ${product.stock}`}
           </span>
         </div>
+
+        <Link
+          href={`/products/${product.slug}`}
+          className="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {product.name}
+        </Link>
+
+        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+          <span className="text-base font-bold tracking-tight text-foreground tabular-nums">
+            {formatPrice(product.price)}
+          </span>
+
+          <QuickAddButton
+            product={{
+              productId: product.id,
+              slug: product.slug,
+              name: product.name,
+              price: product.price,
+              imageUrl: product.imageUrl,
+              stock: product.stock,
+              categoryName: product.category.name,
+            }}
+          />
+        </div>
       </div>
-    </Link>
+    </article>
   );
 }
