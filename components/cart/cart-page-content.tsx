@@ -254,19 +254,19 @@ export function CartPageContent() {
 
           <CardFooter className="flex flex-col gap-2.5">
             {session ? (
-              <Button
-                type="button"
-                size="lg"
-                disabled
-                className="h-11 w-full font-semibold"
-                title="ระบบ Checkout และชำระเงินผ่าน Stripe จะเปิดใช้งานใน Phase 5"
+              <Link
+                href="/checkout"
+                className={cn(
+                  buttonVariants({ variant: "default", size: "lg" }),
+                  "h-11 w-full font-semibold"
+                )}
               >
-                ดำเนินการชำระเงิน (พร้อมใช้งานใน Phase 5)
-              </Button>
+                ดำเนินการชำระเงิน
+              </Link>
             ) : (
               <>
                 <Link
-                  href="/login?callbackUrl=/cart"
+                  href="/login?callbackUrl=/checkout"
                   className={cn(
                     buttonVariants({ variant: "default", size: "lg" }),
                     "h-11 w-full font-semibold"

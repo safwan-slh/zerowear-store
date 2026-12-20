@@ -249,18 +249,20 @@ export function CartDrawer() {
                 </Link>
 
                 {session ? (
-                  <Button
-                    type="button"
-                    size="lg"
-                    disabled
-                    className="w-full"
-                    title="ระบบชำระเงินผ่าน Stripe จะเปิดใช้งานใน Phase 5"
+                  <Link
+                    href="/checkout"
+                    onClick={() => setDrawerOpen(false)}
+                    className={cn(
+                      buttonVariants({ variant: "default", size: "lg" }),
+                      "w-full"
+                    )}
                   >
-                    <span>ดำเนินการชำระเงิน (พร้อมใช้งานใน Phase 5)</span>
-                  </Button>
+                    <span>ดำเนินการชำระเงิน</span>
+                    <ArrowRight className="size-4" />
+                  </Link>
                 ) : (
                   <Link
-                    href="/login?callbackUrl=/cart"
+                    href="/login?callbackUrl=/checkout"
                     onClick={() => setDrawerOpen(false)}
                     className={cn(
                       buttonVariants({ variant: "default", size: "lg" }),
