@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { OrderStatus, Prisma } from "@/lib/generated/prisma/client";
 import { assertAuth, AuthError } from "@/lib/auth-helpers";
+import { getStripeExpiresAt } from "@/lib/order-expiration";
 import { prisma } from "@/lib/prisma";
 import { getAppUrl, getStripe } from "@/lib/stripe";
 import { createCheckoutPayloadSchema } from "@/lib/validations/checkout";
@@ -113,16 +114,18 @@ export async function POST(request: NextRequest) {
       },
       select: {
         id: true,
+        createdAt: true,
       },
     });
 
-    // 6. Create Stripe Checkout Session using DB prices only
+    // 6. Create Stripe Checkout Session using DB prices only (24h expiry)
     const stripe = getStripe();
     const appUrl = getAppUrl(request.nextUrl.origin);
 
     try {
       const checkoutSession = await stripe.checkout.sessions.create({
         mode: "payment",
+        expires_at: getStripeExpiresAt(order.createdAt),
         customer_email: session.user.email,
         client_reference_id: order.id,
         metadata: {

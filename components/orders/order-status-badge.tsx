@@ -16,7 +16,8 @@ export const ORDER_STATUS_CONFIG: Record<
   [OrderStatus.PENDING]: {
     label: "รอชำระเงิน (PENDING)",
     shortLabel: "รอชำระเงิน",
-    description: "คำสั่งซื้อถูกสร้างแล้ว รอการยืนยันการชำระเงินจาก Stripe",
+    description:
+      "คำสั่งซื้อถูกสร้างแล้ว กรุณาชำระเงินภายใน 24 ชั่วโมง มิฉะนั้นระบบจะยกเลิกอัตโนมัติ",
     className:
       "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300",
     icon: Clock,

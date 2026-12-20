@@ -1,7 +1,12 @@
 import "server-only";
 
 import { OrderStatus, type Prisma } from "@/lib/generated/prisma/client";
+import {
+  getOrderPaymentDeadline,
+  ORDER_PAYMENT_WINDOW_MS,
+} from "@/lib/order-expiration";
 import { prisma } from "@/lib/prisma";
+import { syncPendingOrderWithStripe } from "@/lib/services/order-fulfillment";
 
 export interface SerializedOrderItem {
   id: string;
@@ -27,6 +32,7 @@ export interface SerializedCustomerOrder {
   shippingAddress: string;
   createdAt: Date;
   updatedAt: Date;
+  paymentDeadline: Date;
   itemCount: number;
   items: SerializedOrderItem[];
 }
@@ -100,9 +106,31 @@ function serializeOrder(order: OrderWithItems): SerializedCustomerOrder {
     shippingAddress: order.shippingAddress,
     createdAt: order.createdAt,
     updatedAt: order.updatedAt,
+    paymentDeadline: getOrderPaymentDeadline(order.createdAt),
     itemCount,
     items,
   };
+}
+
+/**
+ * Automatically cancels any PENDING orders for this user that exceeded
+ * the 24-hour payment window (uses the [userId, createdAt] composite index).
+ */
+export async function expireStalePendingOrdersForUser(
+  userId: string
+): Promise<void> {
+  const cutoff = new Date(Date.now() - ORDER_PAYMENT_WINDOW_MS);
+
+  await prisma.order.updateMany({
+    where: {
+      userId,
+      status: OrderStatus.PENDING,
+      createdAt: { lte: cutoff },
+    },
+    data: {
+      status: OrderStatus.CANCELLED,
+    },
+  });
 }
 
 /**
@@ -112,6 +140,8 @@ export async function getCustomerOrders(
   userId: string,
   statusFilter?: OrderStatus
 ): Promise<CustomerOrdersSummary> {
+  await expireStalePendingOrdersForUser(userId);
+
   const [rows, groupedCounts] = await Promise.all([
     prisma.order.findMany({
       where: {
@@ -158,6 +188,8 @@ export async function getCustomerOrderById(
   const cleanId = orderId.trim();
   if (!cleanId) return null;
 
+  await expireStalePendingOrdersForUser(userId);
+
   const order = await prisma.order.findFirst({
     where: {
       id: cleanId,
@@ -167,5 +199,23 @@ export async function getCustomerOrderById(
   });
 
   if (!order) return null;
+
+  // Fallback sync if a PENDING order was already paid on Stripe before webhook arrived
+  if (order.status === OrderStatus.PENDING && order.stripeSessionId) {
+    const synced = await syncPendingOrderWithStripe({
+      orderId: order.id,
+      stripeSessionId: order.stripeSessionId,
+    });
+    if (synced) {
+      const refreshed = await prisma.order.findFirst({
+        where: { id: order.id, userId },
+        include: orderWithItemsInclude,
+      });
+      if (refreshed) {
+        return serializeOrder(refreshed);
+      }
+    }
+  }
+
   return serializeOrder(order);
 }

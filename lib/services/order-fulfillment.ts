@@ -2,6 +2,7 @@ import "server-only";
 
 import { OrderStatus } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { getStripe } from "@/lib/stripe";
 
 export class InsufficientStockError extends Error {
   readonly productId: string;
@@ -155,4 +156,48 @@ export async function cancelExpiredOrder(params: {
     },
     data: { status: OrderStatus.CANCELLED },
   });
+}
+
+/**
+ * Fallback sync against Stripe's official Server API for a PENDING order.
+ * Safe to call alongside webhooks because fulfillPaidOrder() is atomic and idempotent.
+ */
+export async function syncPendingOrderWithStripe(params: {
+  orderId: string;
+  stripeSessionId: string | null;
+}): Promise<boolean> {
+  if (!params.stripeSessionId) return false;
+
+  try {
+    const stripe = getStripe();
+    const checkoutSession = await stripe.checkout.sessions.retrieve(
+      params.stripeSessionId
+    );
+
+    if (
+      checkoutSession.status === "complete" &&
+      checkoutSession.payment_status === "paid"
+    ) {
+      await fulfillPaidOrder({
+        orderId: params.orderId,
+        stripeSessionId: checkoutSession.id,
+      });
+      return true;
+    }
+
+    if (checkoutSession.status === "expired") {
+      await cancelExpiredOrder({
+        orderId: params.orderId,
+        stripeSessionId: checkoutSession.id,
+      });
+      return true;
+    }
+  } catch (error) {
+    console.error(
+      `[Stripe Sync] Failed to sync pending order ${params.orderId}:`,
+      error
+    );
+  }
+
+  return false;
 }

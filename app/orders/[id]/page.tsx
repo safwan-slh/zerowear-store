@@ -21,6 +21,7 @@ import {
   ORDER_STATUS_CONFIG,
   OrderStatusBadge,
 } from "@/components/orders/order-status-badge";
+import { PendingOrderActions } from "@/components/orders/pending-order-actions";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -119,6 +120,14 @@ async function OrderDetailContent({ params }: { params: OrderDetailParams }) {
           <p className="rounded-lg bg-muted/40 px-3.5 py-2.5 text-sm text-muted-foreground">
             {statusMeta.description}
           </p>
+
+          {order.status === OrderStatus.PENDING ? (
+            <PendingOrderActions
+              orderId={order.id}
+              paymentDeadlineFormatted={formatDateTime(order.paymentDeadline)}
+              layout="banner"
+            />
+          ) : null}
         </CardHeader>
 
         {activeStep >= 0 ? (

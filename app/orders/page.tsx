@@ -11,6 +11,7 @@ import {
   parseOrderStatusFilter,
 } from "@/lib/queries/orders";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
+import { PendingOrderActions } from "@/components/orders/pending-order-actions";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -209,19 +210,31 @@ async function CustomerOrdersList({
 
                 <Separator />
 
-                <CardFooter className="flex flex-wrap items-center justify-between gap-3 py-3.5">
-                  <p className="line-clamp-1 max-w-md text-xs text-muted-foreground">
-                    จัดส่งถึง: {order.shippingAddress.replace(/\n/g, " • ")}
-                  </p>
-                  <Link
-                    href={`/orders/${order.id}`}
-                    className={cn(
-                      buttonVariants({ variant: "outline", size: "sm" })
-                    )}
-                  >
-                    <span>ดูรายละเอียดคำสั่งซื้อ</span>
-                    <ArrowRight className="size-3.5" />
-                  </Link>
+                <CardFooter className="flex flex-col gap-3 py-3.5">
+                  {order.status === OrderStatus.PENDING ? (
+                    <PendingOrderActions
+                      orderId={order.id}
+                      paymentDeadlineFormatted={formatDateTime(
+                        order.paymentDeadline
+                      )}
+                      layout="compact"
+                    />
+                  ) : null}
+
+                  <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                    <p className="line-clamp-1 max-w-md text-xs text-muted-foreground">
+                      จัดส่งถึง: {order.shippingAddress.replace(/\n/g, " • ")}
+                    </p>
+                    <Link
+                      href={`/orders/${order.id}`}
+                      className={cn(
+                        buttonVariants({ variant: "outline", size: "sm" })
+                      )}
+                    >
+                      <span>ดูรายละเอียดคำสั่งซื้อ</span>
+                      <ArrowRight className="size-3.5" />
+                    </Link>
+                  </div>
                 </CardFooter>
               </Card>
             );
