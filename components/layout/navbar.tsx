@@ -3,9 +3,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ShieldCheck, ShoppingBag } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { useSession } from "@/lib/auth-client";
-import { Button } from "@/components/ui/button";
+import { CartDrawer } from "@/components/cart/cart-drawer";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { UserMenu } from "@/components/layout/user-menu";
 import { cn } from "@/lib/utils";
@@ -103,20 +103,7 @@ export function Navbar() {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="relative"
-            aria-label="ตะกร้าสินค้า (พร้อมใช้งานใน Phase 4)"
-            title="ตะกร้าสินค้า (พร้อมใช้งานใน Phase 4)"
-          >
-            <ShoppingBag className="size-4" />
-            <span className="absolute -top-0.5 -right-0.5 inline-flex size-4 items-center justify-center rounded-full bg-primary text-[10px] font-semibold text-primary-foreground">
-              0
-            </span>
-          </Button>
-
+          <CartDrawer />
           <ThemeToggle />
           <UserMenu />
         </div>
