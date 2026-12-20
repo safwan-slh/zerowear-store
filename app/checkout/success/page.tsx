@@ -236,13 +236,19 @@ async function CheckoutSuccessContent({
 
         <CardFooter className="flex flex-wrap gap-3">
           <Link
-            href="/orders"
+            href={`/orders/${order.id}`}
             className={cn(buttonVariants({ variant: "default" }))}
           >
             <Package className="size-4" />
-            <span>ดูประวัติคำสั่งซื้อ</span>
+            <span>ดูรายละเอียดคำสั่งซื้อนี้</span>
           </Link>
-          <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
+          <Link
+            href="/orders"
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            <span>ประวัติคำสั่งซื้อทั้งหมด</span>
+          </Link>
+          <Link href="/" className={cn(buttonVariants({ variant: "ghost" }))}>
             <span>เลือกซื้อสินค้าต่อ</span>
             <ArrowRight className="size-4" />
           </Link>
