@@ -12,6 +12,7 @@ import { OrderStatus } from "@/lib/generated/prisma/client";
 import { requireAuth } from "@/lib/auth-helpers";
 import { formatPrice } from "@/lib/format";
 import { prisma } from "@/lib/prisma";
+import { syncPendingOrderWithStripe } from "@/lib/services/order-fulfillment";
 import {
   ClearCartOnSuccess,
   RefreshOrderStatusButton,
@@ -117,7 +118,7 @@ async function CheckoutSuccessContent({
   }
 
   // IDOR Protection: only load orders belonging to the authenticated user
-  const order = await prisma.order.findFirst({
+  let order = await prisma.order.findFirst({
     where: {
       stripeSessionId: sessionId,
       userId: session.user.id,
@@ -152,6 +153,34 @@ async function CheckoutSuccessContent({
         </CardFooter>
       </Card>
     );
+  }
+
+  // Fallback sync if webhook hasn't arrived yet (idempotent & server-verified)
+  if (order.status === OrderStatus.PENDING && order.stripeSessionId) {
+    const synced = await syncPendingOrderWithStripe({
+      orderId: order.id,
+      stripeSessionId: order.stripeSessionId,
+    });
+    if (synced) {
+      const refreshed = await prisma.order.findFirst({
+        where: { id: order.id, userId: session.user.id },
+        include: {
+          items: {
+            include: {
+              product: {
+                select: {
+                  name: true,
+                  slug: true,
+                },
+              },
+            },
+          },
+        },
+      });
+      if (refreshed) {
+        order = refreshed;
+      }
+    }
   }
 
   const meta = getStatusMeta(order.status);
@@ -236,13 +265,19 @@ async function CheckoutSuccessContent({
 
         <CardFooter className="flex flex-wrap gap-3">
           <Link
-            href="/orders"
+            href={`/orders/${order.id}`}
             className={cn(buttonVariants({ variant: "default" }))}
           >
             <Package className="size-4" />
-            <span>ดูประวัติคำสั่งซื้อ</span>
+            <span>ดูรายละเอียดคำสั่งซื้อนี้</span>
           </Link>
-          <Link href="/" className={cn(buttonVariants({ variant: "outline" }))}>
+          <Link
+            href="/orders"
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            <span>ประวัติคำสั่งซื้อทั้งหมด</span>
+          </Link>
+          <Link href="/" className={cn(buttonVariants({ variant: "ghost" }))}>
             <span>เลือกซื้อสินค้าต่อ</span>
             <ArrowRight className="size-4" />
           </Link>
